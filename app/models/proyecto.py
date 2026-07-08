@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List, Literal
-from app.models.tarea import tarea
+from app.models.tarea import Tarea
 
 class ProyectoCreate(BaseModel):
     nombre: str = Field(..., min_length=3, max_length=50)
@@ -17,7 +17,7 @@ class ProyectoUpdate(BaseModel):
 class Proyecto(ProyectoCreate):
     id: int
     fecha_creacion: str
-    lista_tareas: Optional[List[tarea]] = []
+    lista_tareas: Optional[List[Tarea]] = []
     
     
     
