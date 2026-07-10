@@ -54,12 +54,11 @@ def obtener_tarea(proyecto_id: int, tarea_id: int):
 
 @router.delete("/proyectos/{proyecto_id}/tareas/{tarea_id}", status_code=204)
 def eliminar_tarea(proyecto_id: int, tarea_id: int):
-    proyecto = next((p for p in proyectos_db if p.id == proyecto_id), None)
-    if proyecto is None:
-        raise HTTPException(404, "El proyecto no existe")
-    tarea = next((t for t in tareas_db if t.id == tarea_id and t.proyecto_id == proyecto_id), None)
+    tarea = next((t for t in tareas_db if t.proyecto_id == proyecto_id and t.id == tarea_id),None)
     if tarea is None:
-        raise HTTPException(404, "La taera no existe")
+        raise HTTPException(404, "La tarea no existe")  
     tareas_db.remove(tarea)
     return
+
+
     

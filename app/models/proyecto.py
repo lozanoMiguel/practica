@@ -9,7 +9,7 @@ class ProyectoCreate(BaseModel):
     estado: Literal["activo", "pausado", "finalizado"] = Field(default="activo")
     
 class ProyectoUpdate(BaseModel):
-    nobmre: Optional[str] = Field(None, min_length=3, max_length=50)
+    nombre: Optional[str] = Field(None, min_length=3, max_length=50)
     descripcion: Optional[str] = Field(None, min_length=10, max_length=500)
     responsable: Optional[str] = Field(None, min_length=3, max_length=50)
     estado: Optional[Literal["activo", "pausado", "finalizado"]] = Field(default=None)

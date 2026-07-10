@@ -64,3 +64,16 @@ def eliminar_proyecto(id_proyecto:int):
 
     proyectos_db.remove(proyecto)
     return
+
+@router.put("/proyectos/{proyecto_id}", response_model=Proyecto)
+def actualizar_proyecto(proyecto_id: int, proyecto: ProyectoUpdate):
+    for i,p in enumerate(proyectos_db):
+        if p.id == proyecto_id:
+            cambios_dic = proyecto.model_dump(exclude_unset=True)
+            proyecto_actualizado = p.model_copy(update=cambios_dic)
+            proyectos_db[i] = proyecto_actualizado
+            return proyecto_actualizado
+    raise HTTPException(404, "el proyecto no existe")
+    
+    
+    
