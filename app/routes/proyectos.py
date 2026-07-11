@@ -37,7 +37,7 @@ def crear_proyecto(proyecto_nuevo: ProyectoCreate):
     return proyecto
 
 #obtener un proyecto en particular con sus respectivas tareas
-@router.get("/proyectos/{proyecto_id}/tareas", response_model=dict)
+@router.get("/{proyecto_id}/tareas", response_model=dict)
 def obtener_proyecto(proyecto_id: int):
     proyecto = next((p for p in proyectos_db if p.id == proyecto_id), None)
     if proyecto is None:
@@ -52,7 +52,7 @@ def obtener_proyecto(proyecto_id: int):
     #fin del bloque
     return dict(items)
 
-@router.delete("/proyectos/{proyecto_id}", status_code=204)
+@router.delete("/{proyecto_id}", status_code=204)
 def eliminar_proyecto(id_proyecto:int):
     proyecto = next((p for p in proyectos_db if p.id == id_proyecto), None)
     if proyecto is None:
@@ -65,7 +65,7 @@ def eliminar_proyecto(id_proyecto:int):
     proyectos_db.remove(proyecto)
     return
 
-@router.put("/proyectos/{proyecto_id}", response_model=Proyecto)
+@router.put("/{proyecto_id}", response_model=Proyecto)
 def actualizar_proyecto(proyecto_id: int, proyecto: ProyectoUpdate):
     for i,p in enumerate(proyectos_db):
         if p.id == proyecto_id:
@@ -73,7 +73,17 @@ def actualizar_proyecto(proyecto_id: int, proyecto: ProyectoUpdate):
             proyecto_actualizado = p.model_copy(update=cambios_dic)
             proyectos_db[i] = proyecto_actualizado
             return proyecto_actualizado
-    raise HTTPException(404, "el proyecto no existe")
+    raise HTTPException(404, "El proyecto no existe")
+
+@router.get("/responsable/{nombre}", response_model=List[Proyecto])
+def obtener_proyectos_responsable(nombre: str):
+    responsable = next((n for n in proyectos_db if n.responsable == nombre), None)
+    if responsable is None:
+        raise HTTPException(404, "Esta persona no tiene proyectos a cargo")
+    
+    resultado = [p for p in proyectos_db if p.responsable == nombre]
+    
+    return resultado
     
     
     

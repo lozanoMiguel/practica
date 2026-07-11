@@ -6,6 +6,22 @@ from typing import Optional, List, Literal
 from datetime import datetime
 
 router = APIRouter()
+
+@router.get("/", response_model=List[Tarea])
+def obtener_todas_las_tareas(prioridad: Optional[str] = None, completado: Optional[bool] = None):
+    if not tareas_db:
+        raise HTTPException(404, "No hay tareas")
+    resultado = tareas_db
+    
+    if prioridad:
+        resultado = next((t for t in resultado if t.prioridad == prioridad), None)
+        
+    if completado is not None:
+        resultado = next((t for t in resultado if t.completada == completado), None)
+        
+    return resultado
+
+
 #añadimos una nueva tarea. primero chequeamos el proyecto exista, de ser asi, lo añadimos
 @router.post("/{proyecto_id}/tareas", response_model=Tarea)
 def crear_tarea(tarea_nueva: TareaCreate, proyecto_id:int):
@@ -22,9 +38,9 @@ def crear_tarea(tarea_nueva: TareaCreate, proyecto_id:int):
     
     return tarea
 #obtenemos todas las tareas de un proyecto mediante el id del proyecto, si no existe lanzamos un error, si existe devolvemos una lista de objetos de la clase Tarea
-@router.get("/proyectos/{proyecto_id}/tareas", response_model=List[Tarea])
+@router.get("/{proyecto_id}/tareas", response_model=List[Tarea])
 #añadi literal from typing y field from pydantic para verificar que los campos que se pasan sean valiods en swagger ui
-def obtener_tareas(proyecto_id: int, prioridad: Optional[str] = None, completado: Optional[bool] = None, ):
+def obtener_tareas(proyecto_id: int, prioridad: Optional[str] = None, completado: Optional[bool] = None):
     proyecto = next((p for p in proyectos_db if p.id == proyecto_id), None)
     if proyecto is None:
         raise HTTPException(404, "Proyecto no encontrado")
@@ -42,7 +58,7 @@ def obtener_tareas(proyecto_id: int, prioridad: Optional[str] = None, completado
     
     return resultado
 #obtenemos una tarea en especifico, chequeamos que le proyecto exista, de ser asi, buscamos la tarea por id pasado por parametro y que tambien coincida con el id del proyecto
-@router.get("/proyectos/{proyecto_id}/taeras/{tarea_id}", response_model=Tarea)
+@router.get("/{proyecto_id}/taeras/{tarea_id}", response_model=Tarea)
 def obtener_tarea(proyecto_id: int, tarea_id: int):
     proyecto = next((p for p in proyectos_db if p.id == proyecto_id),None)
     if proyecto is None:
@@ -52,13 +68,26 @@ def obtener_tarea(proyecto_id: int, tarea_id: int):
         raise HTTPException(404, "La taera no existe")
     return tarea
 
-@router.delete("/proyectos/{proyecto_id}/tareas/{tarea_id}", status_code=204)
+@router.delete("/{proyecto_id}/tareas/{tarea_id}", status_code=204)
 def eliminar_tarea(proyecto_id: int, tarea_id: int):
     tarea = next((t for t in tareas_db if t.proyecto_id == proyecto_id and t.id == tarea_id),None)
     if tarea is None:
         raise HTTPException(404, "La tarea no existe")  
     tareas_db.remove(tarea)
     return
+
+@router.put("/{proyecto_id}/tareas/{tarea_id}", response_model=Tarea)
+def actualizar_tarea(proyecto_id: int, tarea_id: int, tarea: TareaUpdate):
+    for i,t in enumerate(tareas_db):
+        if t.proyecto_id == proyecto_id and t.id == tarea_id:
+            cambios = tarea.model_dump(exclude_unset=True)
+            tarea_actualizada = t.model_copy(update=cambios)
+            tareas_db[i]=tarea_actualizada
+            return tarea_actualizada
+    raise HTTPException(404, "La tarea no existe")
+
+
+    
 
 
     
