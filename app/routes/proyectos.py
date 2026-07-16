@@ -10,7 +10,7 @@ router = APIRouter()
 @router.get("/", response_model=List[Proyecto])
 def obtener_proyectos(estado: Optional[str] = None, responsable: Optional[str] = None):
     resultado = proyectos_db.copy()
-    if resultado is None:
+    if not resultado:
         raise HTTPException(404, "No se han encontrado proyectos")
     
     if estado:
@@ -20,9 +20,8 @@ def obtener_proyectos(estado: Optional[str] = None, responsable: Optional[str] =
         resultado = [p for p in resultado if p.responsable == responsable]
     #añado las tareas pertenecientes a cada proyecto 
     for p in resultado:
-        for t in tareas_db:
-            if p.id == t.proyecto_id:
-                p.lista_tareas.append(t)
+        tareas_resultado = [t for t in tareas_db if p.id == t.proyecto_id]
+        p.lista_tareas = tareas_resultado
         
     return resultado
 
@@ -44,13 +43,12 @@ def obtener_proyecto(proyecto_id: int):
         raise HTTPException(404, "El proyecto no existe")
     tareas_proyecto = [t for t in tareas_db if t.proyecto_id == proyecto_id]
     tareas_completadas = [t for t in tareas_proyecto if t.completada]
-    #este bloque es para imprimir el diccionario en un orden determinado
-    proyecto.lista_tareas = tareas_proyecto
-    items = list(proyecto.model_dump().items())
-    items.insert(6, ("cantidad de tareas", len(tareas_proyecto)))
-    items.insert(7, ("tareas completadas", len(tareas_completadas)))
-    #fin del bloque
-    return dict(items)
+    return {
+    **proyecto.model_dump(),
+    "cantidad_tareas": len(tareas_proyecto),
+    "tareas_completadas": len(tareas_completadas),
+    "lista_tareas": tareas_proyecto
+}
 
 @router.delete("/{proyecto_id}", status_code=204)
 def eliminar_proyecto(id_proyecto:int):
@@ -84,6 +82,26 @@ def obtener_proyectos_responsable(nombre: str):
     resultado = [p for p in proyectos_db if p.responsable == nombre]
     
     return resultado
+  
+ #obtenemos todas las tareas de un proyecto mediante el id del proyecto, si no existe lanzamos un error, si existe devolvemos una lista de objetos de la clase Tarea
+@router.get("/{proyecto_id}/tareas", response_model=List[Tarea])
+#añadi literal from typing y field from pydantic para verificar que los campos que se pasan sean valiods en swagger ui
+def obtener_tareas(proyecto_id: int, prioridad: Optional[str] = None, completado: Optional[bool] = None):
+    proyecto = next((p for p in proyectos_db if p.id == proyecto_id), None)
+    if proyecto is None:
+        raise HTTPException(404, "Proyecto no encontrado")
     
+    resultado = [t for t in tareas_db if t.proyecto_id == proyecto_id]
     
+    if prioridad:
+        resultado = [t for t in tareas_db if t.prioridad == prioridad]
+        
+    if completado is not None:
+        resultado = [t for t in tareas_db if t.completada == completado]
     
+    if not resultado:
+        raise HTTPException(404, "El proyecto no contiene tareas")
+    
+    return resultado   
+    
+  
